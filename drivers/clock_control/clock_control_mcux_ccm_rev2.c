@@ -146,7 +146,7 @@ static int mcux_ccm_get_subsys_rate(const struct device *dev, clock_control_subs
 	peripheral = (clock_name & IMX_CCM_PERIPHERAL_MASK);
 	instance = (clock_name & IMX_CCM_INSTANCE_MASK);
 	switch (peripheral) {
-#ifdef CONFIG_I2C_MCUX_LPI2C
+#if defined(CONFIG_I2C_MCUX_LPI2C) || defined(CONFIG_BW_I2C_MCUX_LPI2C)
 #if defined(CONFIG_SOC_SERIES_IMXRT118X)
 	case IMX_CCM_LPI2C0102_CLK:
 		clock_root = kCLOCK_Root_Lpi2c0102 + instance;
