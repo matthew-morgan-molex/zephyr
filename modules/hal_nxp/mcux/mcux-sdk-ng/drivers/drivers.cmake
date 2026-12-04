@@ -84,6 +84,8 @@ set_variable_ifdef(CONFIG_EDAC_NXP_MECC         CONFIG_MCUX_COMPONENT_driver.mec
 set_variable_ifdef(CONFIG_ENTROPY_MCUX_RNGA     CONFIG_MCUX_COMPONENT_driver.rnga)
 set_variable_ifdef(CONFIG_ENTROPY_MCUX_TRNG     CONFIG_MCUX_COMPONENT_driver.trng)
 set_variable_ifdef(CONFIG_ENTROPY_MCUX_CAAM     CONFIG_MCUX_COMPONENT_driver.caam)
+# BITTWARE: the CAAM crypto driver needs the HAL component too, not just the entropy driver.
+set_variable_ifdef(CONFIG_CRYPTO_MCUX_CAAM      CONFIG_MCUX_COMPONENT_driver.caam)
 set_variable_ifdef(CONFIG_ETH_NXP_ENET          CONFIG_MCUX_COMPONENT_driver.enet)
 set_variable_ifdef(CONFIG_DT_HAS_NXP_SMC_ENABLED  CONFIG_MCUX_COMPONENT_driver.smc)
 set_variable_ifdef(CONFIG_WUC_MCUX_LLWU           CONFIG_MCUX_COMPONENT_driver.llwu)
@@ -102,6 +104,11 @@ set_variable_ifdef(CONFIG_PWM_MCUX_QTMR         CONFIG_MCUX_COMPONENT_driver.qtm
 set_variable_ifdef(CONFIG_SPI_MCUX_DSPI         CONFIG_MCUX_COMPONENT_driver.dspi)
 set_variable_ifdef(CONFIG_SPI_MCUX_ECSPI        CONFIG_MCUX_COMPONENT_driver.ecspi)
 set_variable_ifdef(CONFIG_MCUX_FLEXIO               CONFIG_MCUX_COMPONENT_driver.flexio)
+# BITTWARE: our own FlexIO driver (drivers/flexio, compatible bw,avst) used to be gated on
+# MCUX_FLEXIO, but 4.5.0 added an upstream config of that name whose "depends on
+# DT_HAS_NXP_FLEXIO_ENABLED" accumulates onto the shared symbol and forces it n for us. Ours is
+# renamed BW_MCUX_FLEXIO; it needs the same HAL component.
+set_variable_ifdef(CONFIG_BW_MCUX_FLEXIO            CONFIG_MCUX_COMPONENT_driver.flexio)
 set_variable_ifdef(CONFIG_VIDEO_MCUX_FLEXIO   CONFIG_MCUX_COMPONENT_driver.flexio)
 set_variable_ifdef(CONFIG_VIDEO_MCUX_FLEXIO   CONFIG_MCUX_COMPONENT_driver.flexio_camera)
 set_variable_ifdef(CONFIG_SPI_MCUX_FLEXIO           CONFIG_MCUX_COMPONENT_driver.flexio_spi)
@@ -188,6 +195,9 @@ set_variable_ifdef(CONFIG_VIDEO_MCUX_PNGDEC         CONFIG_MCUX_COMPONENT_driver
 set_variable_ifdef(CONFIG_ETH_NXP_IMX_NETC          CONFIG_MCUX_COMPONENT_driver.netc)
 set_variable_ifdef(CONFIG_MDIO_NXP_IMX_NETC         CONFIG_MCUX_COMPONENT_driver.netc)
 set_variable_ifdef(CONFIG_NXP_TMPSNS                CONFIG_MCUX_COMPONENT_driver.tempsensor)
+# BITTWARE: our own die temperature sensor driver (drivers/sensor/mcux_tmpsns) predates
+# NXP_TMPSNS and keeps its own symbol; it needs the same HAL component.
+set_variable_ifdef(CONFIG_MCUX_TEMPSENSOR           CONFIG_MCUX_COMPONENT_driver.tempsensor)
 set_variable_ifdef(CONFIG_OPAMP_MCUX_OPAMP          CONFIG_MCUX_COMPONENT_driver.opamp)
 set_variable_ifdef(CONFIG_OPAMP_MCUX_OPAMP_FAST     CONFIG_MCUX_COMPONENT_driver.opamp_fast)
 set_variable_ifdef(CONFIG_ESPI_NXP              CONFIG_MCUX_COMPONENT_driver.espi)
