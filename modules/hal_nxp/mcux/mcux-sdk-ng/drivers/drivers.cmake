@@ -31,6 +31,12 @@ if(CONFIG_NXP_LP_FLEXCOMM)
   set_variable_ifdef(CONFIG_UART_MCUX_LPUART    CONFIG_MCUX_COMPONENT_driver.lpflexcomm_lpuart)
 else()
   set_variable_ifdef(CONFIG_I2C_MCUX_LPI2C      CONFIG_MCUX_COMPONENT_driver.lpi2c)
+  # BITTWARE: the BMC uses its own LPI2C target-mode driver (drivers/i2c,
+  # compatible bw,imx-lpi2c) instead of upstream's, so CONFIG_I2C_MCUX_LPI2C is
+  # never set and the component above never turns on. It used to reach straight
+  # into the HAL for mcux/mcux-sdk/drivers/lpi2c/fsl_lpi2c.c, a path mcux-sdk-ng
+  # no longer has; request the component properly instead.
+  set_variable_ifdef(CONFIG_BW_I2C_MCUX_LPI2C   CONFIG_MCUX_COMPONENT_driver.lpi2c)
   set_variable_ifdef(CONFIG_UART_MCUX_LPUART    CONFIG_MCUX_COMPONENT_driver.lpuart)
 endif()
 
