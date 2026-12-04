@@ -371,6 +371,16 @@ __weak void clock_init(void)
  * 11623eb1e4e). Changing it here is a change to the electrical operating point
  * of shipping hardware, so it is kept as a separate, deliberate decision
  * rather than folded into the 4.5.0 migration.
+ *
+ * 4.5.0 also dropped the other half of the 3.6.0 mechanism: PFD3 is now
+ * CONFIG_SYS_PLL2_PFD3_DIV, default 32, rather than being retuned to 24 when
+ * Ethernet is enabled. At the default divider SysPll2Pfd3/2 is 148.5 MHz, not
+ * the 198 MHz the RT1166 branch below still claims, so anything routing this
+ * root through PFD3 has to set the divider as well.
+ *
+ * TRACKED: gitlab.com/Molex/dss/csbu/bittware/software/bmc/bmc30/-/issues/570
+ * Settle that before an Ethernet-using card ships. On 3.6.0 enabling Ethernet
+ * lowered this root automatically; on 4.5.0 it does not.
  */
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1175_CM7) ||                    \
 	defined(CONFIG_SOC_MIMXRT1165_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
@@ -407,6 +417,9 @@ __weak void clock_init(void)
  * divides by 4 to land exactly on that 120 MHz limit, which is what makes the
  * 240 MHz in the CM7 branch look like an upstream defect rather than a
  * family-specific value.
+ *
+ * TRACKED alongside the bus root at
+ * gitlab.com/Molex/dss/csbu/bittware/software/bmc/bmc30/-/issues/570
  */
 #elif defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1166_CM7) ||                  \
 	defined(CONFIG_SOC_MIMXRT1175_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
