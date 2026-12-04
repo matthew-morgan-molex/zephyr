@@ -373,9 +373,24 @@ static void usb_fix_ascii_sn_string_descriptor(struct usb_sn_descriptor *sn)
 	if (runtime_sn_len != default_sn_len) {
 		LOG_WRN("the new SN descriptor doesn't have the same "
 			"length as CONFIG_USB_DEVICE_SN");
+		runtime_sn_len = MIN(runtime_sn_len, default_sn_len);
 	}
 
-	memcpy(sn->bString, runtime_sn, MIN(runtime_sn_len, default_sn_len));
+	memcpy(sn->bString, runtime_sn, runtime_sn_len);
+
+	/*
+	 * Without this, a runtime serial number shorter than
+	 * CONFIG_USB_DEVICE_SN is reported padded out with whatever
+	 * characters of the compiled-in default it did not overwrite,
+	 * because bLength still describes the longer string. Shorten the
+	 * descriptor to what was actually copied.
+	 *
+	 * This has to happen before ascii7_to_utf16le(), which takes its
+	 * conversion bounds from bLength, and it makes the descriptor
+	 * shorter than the space it occupies in the section - see the
+	 * length saved in usb_fix_descriptor().
+	 */
+	sn->bLength = (runtime_sn_len + 1) * 2;
 }
 
 static void usb_desc_update_mps0(struct usb_device_descriptor *const desc)
@@ -424,6 +439,13 @@ static int usb_fix_descriptor(struct usb_desc_header *head)
 	uint32_t requested_ep = BIT(16) | BIT(0);
 
 	while (head->bLength != 0U) {
+		/*
+		 * usb_fix_ascii_sn_string_descriptor() can shorten bLength,
+		 * so remember how much room this descriptor takes up in the
+		 * section before anything has a chance to change it.
+		 */
+		uint8_t orig_bLength = head->bLength;
+
 		switch (head->bDescriptorType) {
 		case USB_DESC_DEVICE:
 			LOG_DBG("Device descriptor %p", head);
@@ -514,7 +536,7 @@ static int usb_fix_descriptor(struct usb_desc_header *head)
 		}
 
 		/* Move to next descriptor */
-		head = (struct usb_desc_header *)((uint8_t *)head + head->bLength);
+		head = (struct usb_desc_header *)((uint8_t *)head + orig_bLength);
 	}
 
 	if ((head + 1) != __usb_descriptor_end) {
