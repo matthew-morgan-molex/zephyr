@@ -107,6 +107,7 @@ static int ina219_sample_fetch(const struct device *dev,
 	uint16_t status;
 	uint16_t tmp;
 	int rc;
+	int retries = INA219_CNVR_RETRIES;
 
 	if (chan != SENSOR_CHAN_ALL &&
 		chan != SENSOR_CHAN_VOLTAGE &&
@@ -122,7 +123,15 @@ static int ina219_sample_fetch(const struct device *dev,
 				    INA219_MODE_MASK,
 				    INA219_MODE_NORMAL);
 	if (rc) {
-		LOG_ERR("Failed to start measurement.");
+		/*
+		 * Report an unreachable device once rather than on every
+		 * poll: a BMC samples these continuously, and a sensor that
+		 * is powered down would otherwise fill the log.
+		 */
+		if (!data->failed_start_reported) {
+			LOG_ERR("Failed to start measurement.");
+			data->failed_start_reported = true;
+		}
 		return rc;
 	}
 
@@ -135,6 +144,11 @@ static int ina219_sample_fetch(const struct device *dev,
 	}
 
 	while (!(INA219_CNVR_RDY(status))) {
+		if (retries-- == 0) {
+			LOG_ERR("Conversion not ready after %d retries.",
+				INA219_CNVR_RETRIES);
+			return -EIO;
+		}
 		rc = ina219_reg_read(dev, INA219_REG_V_BUS, &status);
 		if (rc) {
 			LOG_ERR("Failed to read device status.");
@@ -191,6 +205,9 @@ static int ina219_sample_fetch(const struct device *dev,
 		}
 		data->current = tmp;
 	}
+
+	/* A measurement got through, so re-arm the start-failure report. */
+	data->failed_start_reported = false;
 
 	return rc;
 }

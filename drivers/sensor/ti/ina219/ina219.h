@@ -43,6 +43,7 @@
 #define INA219_POWER_MUL	20
 #define INA219_WAIT_STARTUP	40
 #define INA219_WAIT_MSR_RETRY	100
+#define INA219_CNVR_RETRIES	10
 #define INA219_SCALING_FACTOR	4096000
 
 struct ina219_config {
@@ -64,6 +65,7 @@ struct ina219_data {
 	uint16_t current;
 	uint16_t calib;
 	uint32_t msr_delay;
+	bool failed_start_reported;
 };
 
 static int ina219_init(const struct device *dev);
