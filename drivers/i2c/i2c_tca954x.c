@@ -162,9 +162,24 @@ static int tca954x_channel_init(const struct device *dev)
 	return 0;
 }
 
+static int tca954x_recover_bus(const struct device *dev)
+{
+	const struct tca954x_root_config *cfg =
+			get_root_config_from_channel(dev);
+
+	/*
+	 * A mux channel has no bus of its own, so recovery has to act on the
+	 * bus the mux itself sits on. Without this, i2c_recover_bus() on a
+	 * channel returns -ENOSYS and a stuck bus can never be cleared by a
+	 * driver that only holds a channel device.
+	 */
+	return i2c_recover_bus(cfg->i2c.bus);
+}
+
 static DEVICE_API(i2c, tca954x_api_funcs) = {
 	.configure = tca954x_configure,
 	.transfer = tca954x_transfer,
+	.recover_bus = tca954x_recover_bus,
 #ifdef CONFIG_I2C_RTIO
 	.iodev_submit = i2c_iodev_submit_fallback,
 #endif
