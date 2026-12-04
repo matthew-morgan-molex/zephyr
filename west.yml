@@ -23,6 +23,8 @@ manifest:
       url-base: https://github.com/zephyrproject-rtos
     - name: babblesim
       url-base: https://github.com/BabbleSim
+    - name: bittware
+      url-base: https://github.com/matthew-morgan-molex
 
   group-filter: [-babblesim, -optional, -testing]
 
@@ -212,8 +214,12 @@ manifest:
       path: modules/hal/nuvoton
       groups:
         - hal
+    # BittWare fork: bittware-v4.5.0, one commit on upstream a8b437ef - a D-cache clean
+    # before the CAAM hash job ring add. Pinned by SHA, not by branch name, so a release
+    # stays reproducible after the branch moves.
     - name: hal_nxp
-      revision: a8b437ef366ff9a6f9bee3377dc189c4d2623f5b
+      remote: bittware
+      revision: cc50d8b52c390c26f07b8f0985738a7118aee73c
       path: modules/hal/nxp
       groups:
         - hal
@@ -329,8 +335,12 @@ manifest:
       path: modules/crypto/mbedtls
       groups:
         - crypto
+    # BittWare fork: bittware-v4.5.0, two commits on upstream 725d63c9 - both fixes to
+    # upstream's CONFIG_BOOT_USB_DFU_NO_APPLICATION path, which otherwise does not link and
+    # then hangs instead of rebooting after a recovery download. Pinned by SHA.
     - name: mcuboot
-      revision: 725d63c9d5bc1bb572d802e7a768daf504186daf
+      remote: bittware
+      revision: c001e8ac7271d68978e0d26b202f6d61a18ab11c
       path: bootloader/mcuboot
       groups:
         - bootloader
