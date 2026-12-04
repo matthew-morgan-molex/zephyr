@@ -267,7 +267,16 @@ if(CONFIG_DT_HAS_NXP_VBAT_ENABLED)
   endif()
 endif()
 
-if(((${MCUX_DEVICE} MATCHES "MIMXRT1[0-9][0-9][0-9]") AND (NOT (CONFIG_SOC_MIMXRT1166_CM4 OR
+# NOTE: this picks the Cortex-M7 cache driver for every MIMXRT1xxx that is not
+# named in the exclusion list below, so a secondary Cortex-M4 core that is
+# missing from the list ends up compiling drivers/cache/armv7-m7/fsl_cache.c
+# with -mcpu=cortex-m4 and fails on the SCB_*Cache CMSIS intrinsics, which only
+# exist for the M7. The list should really key on CONFIG_CPU_CORTEX_M7; until it
+# does, CONFIG_SOC_MIMXRT1165_CM4 has to be added by hand. Once excluded here,
+# the RT1165 CM4 is picked up by the cache_lmem branch below through
+# CONFIG_HAS_MCUX_LMEM_CACHE.
+if(((${MCUX_DEVICE} MATCHES "MIMXRT1[0-9][0-9][0-9]") AND (NOT (CONFIG_SOC_MIMXRT1165_CM4 OR
+    CONFIG_SOC_MIMXRT1166_CM4 OR
     CONFIG_SOC_MIMXRT1175_CM4 OR CONFIG_SOC_MIMXRT1176_CM4 OR CONFIG_SOC_MIMXRT1189_CM33))) OR
     ((${MCUX_DEVICE} MATCHES "MIMX9596") AND CONFIG_SOC_MIMX9596_M7))
   set_variable_ifdef(CONFIG_HAS_MCUX_CACHE		CONFIG_MCUX_COMPONENT_driver.cache_armv7_m7)

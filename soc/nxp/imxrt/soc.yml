@@ -17,6 +17,10 @@ family:
     socs:
     - name: mimxrt1151
     - name: mimxrt1152
+    - name: mimxrt1165
+      cpuclusters:
+      - name: cm7
+      - name: cm4
     - name: mimxrt1166
       cpuclusters:
       - name: cm7
@@ -112,6 +116,9 @@ runners:
         - mimxrt1062/(qspi|hyperflash)
       - qualifiers:
         - mimxrt115([12])
+      - qualifiers:
+        - mimxrt1165/cm7
+        - mimxrt1165/cm4
       - qualifiers:
         - mimxrt1166/cm7
         - mimxrt1166/cm4

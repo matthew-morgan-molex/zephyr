@@ -50,11 +50,26 @@ config SOC_MIMXRT1166_CM4
 config SOC_MIMXRT1166_CM7
 	select CPU_CORTEX_M7
 
+# The RT1165 is the same die as the RT1166 in a lower speed grade (CVM5A,
+# 500 MHz, against the RT1166's DVM6A at 600 MHz), so it gets the same selects.
+# The only difference is the ARM PLL frequency, which comes from the device
+# tree - see dts/arm/nxp/imxrt/imxrt11xx/nxp_rt1165.dtsi.
+config SOC_MIMXRT1165_CM4
+	select CPU_CORTEX_M4
+	select CPU_HAS_ICACHE
+	select CPU_HAS_DCACHE
+	select HAS_MCUX_LMEM_CACHE
+
+config SOC_MIMXRT1165_CM7
+	select CPU_CORTEX_M7
+
 if SOC_SERIES_IMXRT11XX
 
 config MCUX_CORE_SUFFIX
-	default "_cm7" if SOC_MIMXRT1176_CM7 || SOC_MIMXRT1166_CM7 || SOC_MIMXRT1175_CM7
-	default "_cm4" if SOC_MIMXRT1176_CM4 || SOC_MIMXRT1166_CM4 || SOC_MIMXRT1175_CM4
+	default "_cm7" if SOC_MIMXRT1176_CM7 || SOC_MIMXRT1166_CM7 || SOC_MIMXRT1165_CM7 || \
+			  SOC_MIMXRT1175_CM7
+	default "_cm4" if SOC_MIMXRT1176_CM4 || SOC_MIMXRT1166_CM4 || SOC_MIMXRT1165_CM4 || \
+			  SOC_MIMXRT1175_CM4
 
 config BYPASS_LDO_LPSR
 	default y

@@ -335,13 +335,14 @@ __weak void clock_init(void)
 
 	/* Configure M7 using ARM_PLL_CLK */
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1166_CM7) ||                    \
-	defined(CONFIG_SOC_MIMXRT1175_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
+	defined(CONFIG_SOC_MIMXRT1165_CM7) || defined(CONFIG_SOC_MIMXRT1175_CM7) ||                \
+	defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
 	rootCfg.mux = kCLOCK_M7_ClockRoot_MuxArmPllOut;
 	rootCfg.div = 1;
 	CLOCK_SetRootClock(kCLOCK_Root_M7, &rootCfg);
 #endif
 
-#if defined(CONFIG_SOC_MIMXRT1166_CM4)
+#if defined(CONFIG_SOC_MIMXRT1166_CM4) || defined(CONFIG_SOC_MIMXRT1165_CM4)
 	/* Configure M4 using SYS_PLL3_CLK */
 	rootCfg.mux = kCLOCK_M4_ClockRoot_MuxSysPll3Out;
 	rootCfg.div = 2;
@@ -353,8 +354,26 @@ __weak void clock_init(void)
 	CLOCK_SetRootClock(kCLOCK_Root_M4, &rootCfg);
 #endif
 
+/*
+ * NOTE (BittWare): the RT1165_CM7 is deliberately grouped with the RT1170
+ * parts at 240 MHz rather than with the RT1166_CM7 at 198 MHz, even though it
+ * is the same die as the RT1166.
+ *
+ * This preserves the Zephyr 3.6.0 behaviour exactly. In 3.6.0 this branch was
+ * gated on Ethernet rather than on the SoC - the 198 MHz setting applied only
+ * when CONFIG_ETH_MCUX or CONFIG_ETH_NXP_ENET was enabled - and the BMC
+ * enables neither, so every shipped BMC image has run the bus root at 240 MHz.
+ *
+ * Be aware that the i.MX RT1160 reference manual Table 15-4 "Clock Roots"
+ * gives BUS_CLK_ROOT a maximum of 200 MHz in Normal Mode (100 MHz in
+ * Under-Drive), so 240 MHz is roughly 20% over the documented limit. Upstream
+ * moved the RT1166 to 198 MHz for exactly that reason (commits d1a6b453455 and
+ * 11623eb1e4e). Changing it here is a change to the electrical operating point
+ * of shipping hardware, so it is kept as a separate, deliberate decision
+ * rather than folded into the 4.5.0 migration.
+ */
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1175_CM7) ||                    \
-	defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
+	defined(CONFIG_SOC_MIMXRT1165_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
 	/* Keep root bus clock at default 240M */
 	rootCfg.mux = kCLOCK_BUS_ClockRoot_MuxSysPll3Out;
 	rootCfg.div = 2;
@@ -371,10 +390,24 @@ __weak void clock_init(void)
 	rootCfg.mux = kCLOCK_BUS_LPSR_ClockRoot_MuxSysPll3Out;
 	rootCfg.div = 3;
 	CLOCK_SetRootClock(kCLOCK_Root_Bus_Lpsr, &rootCfg);
-#elif defined(CONFIG_SOC_MIMXRT1166_CM4)
+#elif defined(CONFIG_SOC_MIMXRT1166_CM4) || defined(CONFIG_SOC_MIMXRT1165_CM4)
+	/* 480 MHz / 4 = 120 MHz, the RT1160 BUS_LPSR_CLK_ROOT maximum */
 	rootCfg.mux = kCLOCK_BUS_LPSR_ClockRoot_MuxSysPll3Out;
 	rootCfg.div = 4;
 	CLOCK_SetRootClock(kCLOCK_Root_Bus_Lpsr, &rootCfg);
+/*
+ * NOTE (BittWare): the RT1165_CM7 is deliberately left out of the CM7 branch
+ * below, so BUS_LPSR keeps its reset value.
+ *
+ * Zephyr 3.6.0 had no CM7 branch here at all, so the BMC has always left this
+ * root alone; adding it would be a behaviour change. It would also be a change
+ * in the wrong direction: 480 MHz / 2 is 240 MHz, and the i.MX RT1160
+ * reference manual Table 15-4 "Clock Roots" caps BUS_LPSR_CLK_ROOT at 120 MHz
+ * in Normal Mode (60 MHz Under-Drive). The RT1166_CM4 branch just above
+ * divides by 4 to land exactly on that 120 MHz limit, which is what makes the
+ * 240 MHz in the CM7 branch look like an upstream defect rather than a
+ * family-specific value.
+ */
 #elif defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1166_CM7) ||                  \
 	defined(CONFIG_SOC_MIMXRT1175_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
 	rootCfg.mux = kCLOCK_BUS_LPSR_ClockRoot_MuxSysPll3Out;
@@ -394,7 +427,7 @@ __weak void clock_init(void)
 
 	/* Configure M4_SYSTICK using OSC_RC_48M_DIV2 */
 #if defined(CONFIG_SOC_MIMXRT1176_CM4) || defined(CONFIG_SOC_MIMXRT1166_CM4) ||                    \
-	defined(CONFIG_SOC_MIMXRT1175_CM4)
+	defined(CONFIG_SOC_MIMXRT1165_CM4) || defined(CONFIG_SOC_MIMXRT1175_CM4)
 	rootCfg.mux = kCLOCK_M4_SYSTICK_ClockRoot_MuxOscRc48MDiv2;
 	rootCfg.div = 1;
 	CLOCK_SetRootClock(kCLOCK_Root_M4_Systick, &rootCfg);
@@ -402,7 +435,8 @@ __weak void clock_init(void)
 
 	/* Configure M7_SYSTICK using OSC_RC_48M_DIV2 */
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1166_CM7) ||                    \
-	defined(CONFIG_SOC_MIMXRT1175_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
+	defined(CONFIG_SOC_MIMXRT1165_CM7) || defined(CONFIG_SOC_MIMXRT1175_CM7) ||                \
+	defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
 	rootCfg.mux = kCLOCK_M7_SYSTICK_ClockRoot_MuxOscRc48MDiv2;
 	rootCfg.div = 240;
 	CLOCK_SetRootClock(kCLOCK_Root_M7_Systick, &rootCfg);
@@ -432,7 +466,12 @@ __weak void clock_init(void)
 	CLOCK_SetRootClock(kCLOCK_Root_Flexio2, &rootCfg);
 #endif
 
-#ifdef CONFIG_I2C_MCUX_LPI2C
+/*
+ * CONFIG_BW_I2C_MCUX_LPI2C is the BMC's own LPI2C driver (bw,imx-lpi2c). It
+ * needs the same clock roots as the upstream driver, so it has to be accepted
+ * here too or the LPI2C roots are never muxed off their reset values.
+ */
+#if defined(CONFIG_I2C_MCUX_LPI2C) || defined(CONFIG_BW_I2C_MCUX_LPI2C)
 	/* Configure Lpi2c1 using Osc48MDiv2 */
 	rootCfg.mux = kCLOCK_LPI2C1_ClockRoot_MuxOscRc48MDiv2;
 	rootCfg.div = 1;
@@ -865,7 +904,8 @@ static int imxrt_init(void)
 #endif
 
 #if defined(CONFIG_SOC_MIMXRT1176_CM7) || defined(CONFIG_SOC_MIMXRT1166_CM7) ||                    \
-	defined(CONFIG_SOC_MIMXRT1175_CM7) || defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
+	defined(CONFIG_SOC_MIMXRT1165_CM7) || defined(CONFIG_SOC_MIMXRT1175_CM7) ||                \
+	defined(CONFIG_SOC_IMXRT11XX_SINGLE_CORE)
 	sys_cache_instr_enable();
 	sys_cache_data_enable();
 #endif

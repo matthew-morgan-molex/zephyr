@@ -1,0 +1,13 @@
+/*
+ * Copyright 2026 Molex
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* SOC DTS for RT1165 cm7 core */
+
+/* Includes the series level for cm7 core, as opposed to cm4, shared with RT1170 */
+#include <nxp/imxrt/imxrt11xx/nxp_rt11xx_cm7.dtsi>
+
+/* Includes the specifics for the RT1165, as opposed to the RT1166 */
+#include <nxp/imxrt/imxrt11xx/nxp_rt1165.dtsi>

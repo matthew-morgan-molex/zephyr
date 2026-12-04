@@ -1,0 +1,28 @@
+/*
+ * Copyright 2026 Molex
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <nxp/imxrt/imxrt11xx/nxp_rt11xx.dtsi>
+
+/*
+ * Configure ARM PLL to 498 MHz: 24 MHz * 166 / (2 * 4).
+ *
+ * The RT1165 is the same die as the RT1166 in a lower speed grade - the BMC
+ * uses the MIMXRT1165CVM5A, a 500 MHz part, where the RT1166DVM6A is a 600 MHz
+ * part. Zephyr 3.6.0 carried these same two numbers as a C struct in
+ * soc/arm/nxp_imx/rt/soc_rt11xx.c; 4.5.0 takes them from the device tree.
+ */
+&arm_pll {
+	loop-div = <166>;
+	post-div = <4>;
+};
+
+/*
+ * Note that unlike nxp_rt1160.dtsi this does not add an `ocram_combined` node.
+ * The RT1160 die can combine OCRAM1, OCRAM2 and the M7 FlexRAM OCRAM into one
+ * 256K region, but only with ECC left disabled, and the BMC has never used
+ * that layout - its boards partition ocram/ocram1/ocram2 individually. Adding
+ * the node would be a new memory region nothing references, so it is omitted.
+ */
