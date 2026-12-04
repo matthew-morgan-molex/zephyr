@@ -84,6 +84,12 @@ static int mcux_igpio_configure(const struct device *dev,
 	/* Set appropriate bits in pin configuration register */
 	volatile uint32_t *gpio_cfg_reg =
 		(volatile uint32_t *)(uintptr_t)config->pin_muxes[cfg_idx].config_register;
+
+	if (gpio_cfg_reg == NULL) {
+		/* Pin has no pad configuration register, so flags cannot be applied */
+		return -ENOTSUP;
+	}
+
 	uint32_t reg = *gpio_cfg_reg;
 
 #ifdef CONFIG_SOC_SERIES_IMXRT10XX
@@ -112,15 +118,30 @@ static int mcux_igpio_configure(const struct device *dev,
 		reg &= ~IOMUXC_SW_PAD_CTL_PAD_PUE_MASK;
 	}
 #elif defined(CONFIG_SOC_SERIES_IMXRT11XX)
-	if (config->pin_muxes[cfg_idx].pue_mux) {
-		/* PUE type register layout (GPIO_AD pins) */
-		if ((flags & GPIO_SINGLE_ENDED) != 0) {
-			/* Set ODE bit */
-			reg |= IOMUXC_SW_PAD_CTL_PAD_ODE_MASK;
-		} else {
-			reg &= ~IOMUXC_SW_PAD_CTL_PAD_ODE_MASK;
-		}
-
+	/*
+	 * RT11xx pads come in three pad-control layouts, not two, and the pull
+	 * configuration and the open-drain bit have to be chosen separately
+	 * (i.MX RT1160 RM rev 0, 12.4):
+	 *
+	 *   GPIO_AD, GPIO_DISP_B*    PUS bit 3 / PUE bit 2    ODE bit 4
+	 *   GPIO_LPSR                PUS bit 3 / PUE bit 2    ODE_LPSR bit 5
+	 *   GPIO_SNVS                PUS bit 3 / PUE bit 2    ODE_SNVS bit 6
+	 *   GPIO_EMC_B*, GPIO_SD_B*  PULL bits 3-2 / PDRV     ODE bit 4
+	 *
+	 * PUS is 0 = weak pull down, 1 = weak pull up, and PUE is 0 = pull
+	 * disabled, 1 = pull enabled. The two-bit PULL field encodes
+	 * 01 = pull up, 10 = pull down, 11 = no pull.
+	 *
+	 * LPSR and SNVS pads were previously configured through the PULL
+	 * field, which occupies the same two bits that PUS and PUE do on
+	 * those pads: a pull-up request wrote 01, which is PUS=0 PUE=1, a
+	 * pull *down*, and a pull-down request wrote 10, which is PUS=1
+	 * PUE=0, no pull at all.
+	 */
+	if (config->pin_muxes[cfg_idx].pue_mux ||
+	    config->pin_muxes[cfg_idx].lpsr_mux ||
+	    config->pin_muxes[cfg_idx].snvs_mux) {
+		/* PUS/PUE layout (GPIO_AD, GPIO_LPSR and GPIO_SNVS pins) */
 		if (((flags & GPIO_PULL_UP) != 0) || ((flags & GPIO_PULL_DOWN) != 0)) {
 			reg |= IOMUXC_SW_PAD_CTL_PAD_PUE_MASK;
 			if (((flags & GPIO_PULL_UP) != 0)) {
@@ -133,7 +154,7 @@ static int mcux_igpio_configure(const struct device *dev,
 			reg &= ~IOMUXC_SW_PAD_CTL_PAD_PUE_MASK;
 		}
 	} else {
-		/* PDRV/SNVS/LPSR type register layout */
+		/* PULL/PDRV layout (GPIO_EMC and GPIO_SD pins) */
 		if (((flags & GPIO_PULL_UP) != 0) || ((flags & GPIO_PULL_DOWN) != 0)) {
 			reg &= ~IOMUXC_SW_PAD_CTL_PAD_PULL_MASK;
 			if (((flags & GPIO_PULL_UP) != 0)) {
@@ -145,31 +166,24 @@ static int mcux_igpio_configure(const struct device *dev,
 			/* Set pin to no pull */
 			reg |= IOMUXC_SW_PAD_CTL_PAD_PULL_MASK;
 		}
-		/* PDRV/SNVS/LPSR reg have different ODE bits */
-		if (config->pin_muxes[cfg_idx].pdrv_mux) {
-			if ((flags & GPIO_SINGLE_ENDED) != 0) {
-				/* Set ODE bit */
-				reg |= IOMUXC_SW_PAD_CTL_PAD_ODE_MASK;
-			} else {
-				reg &= ~IOMUXC_SW_PAD_CTL_PAD_ODE_MASK;
-			}
-		} else if (config->pin_muxes[cfg_idx].lpsr_mux) {
-			if ((flags & GPIO_SINGLE_ENDED) != 0) {
-				/* Set ODE bit */
-				reg |= (IOMUXC_SW_PAD_CTL_PAD_ODE_MASK << 1);
-			} else {
-				reg &= ~(IOMUXC_SW_PAD_CTL_PAD_ODE_MASK << 1);
-			}
-		} else if (config->pin_muxes[cfg_idx].snvs_mux) {
-			if ((flags & GPIO_SINGLE_ENDED) != 0) {
-				/* Set ODE bit */
-				reg |= (IOMUXC_SW_PAD_CTL_PAD_ODE_MASK << 2);
-			} else {
-				reg &= ~(IOMUXC_SW_PAD_CTL_PAD_ODE_MASK << 2);
-			}
-		}
+	}
 
+	/* The open-drain enable sits at a different bit in each layout */
+	uint32_t ode_mask = 0;
 
+	if (config->pin_muxes[cfg_idx].lpsr_mux) {
+		ode_mask = IOMUXC_SW_PAD_CTL_PAD_ODE_MASK << 1;
+	} else if (config->pin_muxes[cfg_idx].snvs_mux) {
+		ode_mask = IOMUXC_SW_PAD_CTL_PAD_ODE_MASK << 2;
+	} else if (config->pin_muxes[cfg_idx].pue_mux ||
+		   config->pin_muxes[cfg_idx].pdrv_mux) {
+		ode_mask = IOMUXC_SW_PAD_CTL_PAD_ODE_MASK;
+	}
+
+	if ((flags & GPIO_SINGLE_ENDED) != 0) {
+		reg |= ode_mask;
+	} else {
+		reg &= ~ode_mask;
 	}
 #elif defined(CONFIG_SOC_MIMX8MQ6_M4)
 	if ((flags & GPIO_SINGLE_ENDED) != 0) {
